@@ -36,6 +36,11 @@ Mirra is a native macOS app (SwiftUI) for mirroring, controlling and inspecting 
 
 **Daily QA tools**
 - Quick actions: clear app data, grant all runtime permissions, dark / light mode
+- Device settings: language (per-app locale, or open the phone's own language screen), font scale, animation speed, rotation, Wi‑Fi / data / airplane toggles, DPI and screen size — applied instantly, no manual tap on the mirror needed
+- Permission manager: list an app's runtime permissions, toggle each one, grant or revoke all
+- Packaged bug report: screenshot, recent logcat, `getprop` and `dumpsys` sections in one zip
+- Crash recording: a rolling three-minute buffer on the device that saves the moment before a crash automatically
+- Video tools: lossless trimming and GIF export
 - Deep-link launcher: saved links and launch history per device
 
 **Files**
@@ -77,7 +82,15 @@ Known issues: the connection label (USB / Wi‑Fi) reported by `devicectl` is no
 
 ## Download
 
-Grab `Mirra.dmg` from the [Releases](../../releases) page, open it and drag **Mirra** to Applications.
+One line in Terminal installs the latest release (macOS 14+, Apple Silicon):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/FatemehMsp/mirra/main/install.sh | sh
+```
+
+It finds the newest GitHub release, downloads `Mirra.dmg`, verifies it against the published sha256, replaces any existing copy in `/Applications` and launches the app (re-running it is how you upgrade from the terminal). Set `INSTALL_DIR` to install somewhere other than `/Applications`.
+
+Or manually: grab `Mirra.dmg` from the [Releases](../../releases) page, open it and drag **Mirra** to Applications.
 
 **The app updates itself.** It checks GitHub Releases on launch and every 7 days, and you can check manually from the app menu (**Check for Updates…**, ⌘U). When a newer version exists, the sidebar shows an Update button that downloads the DMG, verifies it against the published sha256, replaces the app and relaunches.
 
