@@ -2,7 +2,7 @@ name: Release
 
 # Every push to main is checked against its Conventional Commit messages (see AndroidMonitor/Scripts/next-version.sh):
 #   feat -> minor, fix/perf -> patch, type! or BREAKING CHANGE -> major. docs/chore/ci/... alone release nothing.
-# When a release is due this builds the DMG and publishes a GitHub release with generated notes.
+# When a release is due this builds the macOS DMG and the Ubuntu .deb and publishes both on one GitHub release.
 # Run it by hand from the Actions tab to release now: pick patch / minor / major, or auto to follow the commits.
 on:
   push:
@@ -23,12 +23,15 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  release:
+  macos:
     if: github.ref == 'refs/heads/main'
     runs-on: macos-15
     defaults:
       run:
         working-directory: AndroidMonitor
+    outputs:
+      release: ${{ steps.version.outputs.release }}
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -54,14 +57,106 @@ jobs:
         if: steps.version.outputs.release == 'true'
         run: ./Scripts/create-dmg.sh
 
-      - name: Publish release
+      - name: Upload DMG artifact
         if: steps.version.outputs.release == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-dmg
+          path: AndroidMonitor/dist/Mirra.dmg
+
+  linux:
+    needs: macos
+    if: needs.macos.outputs.release == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build builder image
+        run: docker build --platform linux/amd64 -t mirra-linux-builder Linux/MirraLinux
+
+      - name: Build and package the .deb
+        env:
+          MIRRA_VERSION: ${{ needs.macos.outputs.version }}
+        run: |
+          docker run -d --name mirra-build -v "$PWD":/workspace mirra-linux-builder sleep infinity
+          docker exec mirra-build bash -c 'mkdir -p /build && cp -r /workspace/AndroidMonitor /workspace/Linux /build/'
+          docker exec -e MIRRA_VERSION="$MIRRA_VERSION" mirra-build bash -c '
+              set -e
+              cd /build/Linux/MirraLinux && swift build -c release --static-swift-stdlib 2>&1 | tail -2
+              machine=$(uname -m)
+              if [ "$machine" = "x86_64" ]; then debarch=amd64; else debarch=arm64; fi
+              root=/tmp/mirra-deb
+              rm -rf "$root"
+              install -d "$root/DEBIAN" "$root/opt/mirra/bin" "$root/usr/bin" "$root/usr/share/applications" "$root/usr/share/doc/mirra"
+              install -m 755 .build/x86_64-unknown-linux-gnu/release/MirraLinux "$root/opt/mirra/bin/mirra" 2>/dev/null \
+                  || install -m 755 .build/aarch64-unknown-linux-gnu/release/MirraLinux "$root/opt/mirra/bin/mirra"
+              ln -s /opt/mirra/bin/mirra "$root/usr/bin/mirra"
+              cat > "$root/DEBIAN/control" <<CTRL
+          Package: mirra
+          Version: '"$MIRRA_VERSION"'
+          Section: utils
+          Priority: optional
+          Architecture: $debarch
+          Depends: adb, ffmpeg, libgtk-4-1, libadwaita-1-0, libcurl4
+          Maintainer: Fatemeh Movasaghpour <fatemeh@mirra.app>
+          Description: Mirror, debug and manage Android phones from your Linux desktop
+           Mirra mirrors and controls Android phones over USB or Wi-Fi: live screen,
+           logcat with package filters, app management, files, quick device settings,
+           packaged bug reports and crash-triggered video recording. The same engine
+           as the macOS app, as a native GTK4 desktop app.
+          CTRL
+              cat > "$root/usr/share/applications/mirra.desktop" <<DESKTOP
+          [Desktop Entry]
+          Type=Application
+          Name=Mirra
+          Comment=Your phone, on your Linux desktop
+          Exec=/opt/mirra/bin/mirra
+          Icon=mirra
+          Terminal=false
+          Categories=Development;Utility;
+          DESKTOP
+              mkdir -p /workspace/Linux/MirraLinux/dist
+              dpkg-deb --build --root-owner-group "$root" "/workspace/Linux/MirraLinux/dist/mirra_${MIRRA_VERSION}_${debarch}.deb"
+          '
+          docker cp mirra-build:/workspace/Linux/MirraLinux/dist ./deb-out
+          ls -la ./deb-out/
+
+      - name: Upload .deb artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-deb
+          path: deb-out/*.deb
+
+  publish:
+    needs: [macos, linux]
+    if: needs.macos.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: macos-dmg
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-deb
+          path: dist
+
+      - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: v${{ needs.macos.outputs.version }}
         run: |
-          VERSION="v${{ steps.version.outputs.version }}"
-          gh release create "$VERSION" dist/Mirra.dmg dist/Mirra.dmg.sha256 \
+          cd dist
+          shasum -a 256 Mirra.dmg > Mirra.dmg.sha256
+          DEB=$(ls mirra_*.deb)
+          shasum -a 256 "$DEB" > "$DEB.sha256"
+          gh release create "$VERSION" Mirra.dmg Mirra.dmg.sha256 "$DEB" "$DEB.sha256" \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "Mirra ${VERSION#v}" \
             --generate-notes \
-            --notes "**Install:** open the DMG and drag *Mirra* to Applications. The app is not notarized: on first launch right-click → Open, or run \`xattr -dr com.apple.quarantine \"/Applications/Mirra.app\"\`. Apple Silicon, macOS 14+."
+            --notes "**Install**
+
+          **macOS (Apple Silicon, 14+):** open the DMG and drag *Mirra* to Applications. The app is not notarized: on first launch right-click → Open, or run \`xattr -dr com.apple.quarantine \"/Applications/Mirra.app\"\`.
+
+          **Ubuntu 24.04 (amd64/arm64):** download \`mirra_<version>_<arch>.deb\` and run \`sudo apt install ./mirra_*.deb\` — it pulls in adb, ffmpeg and the GTK4 runtime automatically."

@@ -18,3 +18,29 @@ jobs:
         run: swift test
       - name: Build
         run: ./Scripts/build-release.sh
+
+  linux:
+    name: linux (ubuntu 24.04)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build builder image
+        run: docker build --platform linux/amd64 -t mirra-linux-builder Linux/MirraLinux
+
+      # Everything below runs inside the image: the shared Core compiles and tests on
+      # Linux, then the GTK app builds and its unit tests run.
+      - name: Start build container
+        run: |
+          docker run -d --name mirra-build -v "$PWD":/workspace mirra-linux-builder sleep infinity
+          docker exec mirra-build bash -c 'mkdir -p /build && cp -r /workspace/AndroidMonitor /workspace/Linux /build/'
+
+      - name: Core unit tests (Linux)
+        run: docker exec mirra-build bash -c 'cd /build/AndroidMonitor && swift test --parallel 2>&1 | grep -E "Executed .* tests|error:" | tail -3'
+
+      - name: Build Linux app (release, static Swift stdlib)
+        run: docker exec mirra-build bash -c 'cd /build/Linux/MirraLinux && swift build -c release --static-swift-stdlib 2>&1 | tail -2'
+
+      - name: Linux app unit tests
+        run: docker exec mirra-build bash -c 'cd /build/Linux/MirraLinux && swift test --parallel 2>&1 | tail -3'

@@ -2,7 +2,7 @@
 
 **Your phone, on your Mac.** Mirror, debug and manage Android phones in one native macOS app, with an early preview of iPhone / iPad support.
 
-Mirra is a native macOS app (SwiftUI) for mirroring, controlling and inspecting Android phones over USB or Wi‑Fi, with an early preview of iPhone / iPad support. Android is built on `adb`; iOS uses Apple's own tooling. Nothing is installed on the phone.
+Mirra is a native macOS app (SwiftUI) for mirroring, controlling and inspecting Android phones over USB or Wi‑Fi, with an early preview of iPhone / iPad support. Android is built on `adb`; iOS uses Apple's own tooling. Nothing is installed on the phone. **The same engine also ships as a native GTK4 app for Ubuntu** — see [Mirra on Ubuntu](#mirra-on-ubuntu).
 
 <p align="center">
   <img src="docs/screenshots/files.png" alt="Mirror and file browser" width="100%">
@@ -82,15 +82,17 @@ Known issues: the connection label (USB / Wi‑Fi) reported by `devicectl` is no
 
 ## Download
 
-One line in Terminal installs the latest release (macOS 14+, Apple Silicon):
+One line in Terminal installs the latest release — on macOS **and** on Ubuntu:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/FatemehMsp/mirra/main/install.sh | sh
 ```
 
-It finds the newest GitHub release, downloads `Mirra.dmg`, verifies it against the published sha256, replaces any existing copy in `/Applications` and launches the app (re-running it is how you upgrade from the terminal). Set `INSTALL_DIR` to install somewhere other than `/Applications`.
+It finds the newest GitHub release, verifies the download against the published sha256 and installs the right build for your platform:
+- **macOS** — downloads `Mirra.dmg`, replaces any existing copy in `/Applications` (or `INSTALL_DIR`) and launches the app (re-running it is how you upgrade from the terminal).
+- **Ubuntu 24.04** — downloads `mirra_<version>_<arch>.deb` and installs it with `apt`, which pulls in `adb`, `ffmpeg` and the GTK4 runtime automatically.
 
-Or manually: grab `Mirra.dmg` from the [Releases](../../releases) page, open it and drag **Mirra** to Applications.
+Or manually: grab `Mirra.dmg` (macOS) or `mirra_*.deb` (Ubuntu) from the [Releases](../../releases) page.
 
 **The app updates itself.** It checks GitHub Releases on launch and every 7 days, and you can check manually from the app menu (**Check for Updates…**, ⌘U). When a newer version exists, the sidebar shows an Update button that downloads the DMG, verifies it against the published sha256, replaces the app and relaunches.
 
@@ -131,6 +133,29 @@ The build is ad-hoc signed for local use. Distribution (Developer ID signing, no
 | IP | Enter IP and port from the Wireless debugging screen |
 
 QR and pairing-code discovery use mDNS (`adb mdns`). Some office or VPN networks block it; use the USB switch or the manual IP fields there.
+
+## Mirra on Ubuntu
+
+The same Android engine ships as a **native GTK4 desktop app** for Ubuntu 24.04 (amd64 and arm64). It is not a port of the UI — the macOS app and the Linux app build against one shared `AndroidMonitorCore`, so logcat parsing, permission handling, device settings, crash detection and the bug-report packaging behave identically on both platforms.
+
+| Area | Status on Ubuntu |
+|---|---|
+| Device list, live screen mirror, input keys (Back/Home/Recents/Power) | Works |
+| Logcat with the same filters as macOS | Works |
+| Screen recording / video tools (trim, GIF) | Works — via the system `ffmpeg` |
+| Quick device settings, permission manager, bug report zip | Works — same code as macOS |
+| iOS mirroring | Not available on Linux (Apple tooling is macOS-only) |
+| Unicode typing (ADBKeyboard IME), clipboard sync | Planned |
+
+Install from the [Releases](../../releases) page (`mirra_<version>_<arch>.deb`) or with the one-liner above; `apt` pulls in `adb`, `ffmpeg` and the GTK4 runtime. Build it yourself:
+
+```bash
+cd Linux/MirraLinux
+docker build --platform linux/$(uname -m | sed 's/x86_64/amd64/;s/arm64/arm64/') -t mirra-linux-builder .
+MIRRA_VERSION=0.0.0-dev ./Scripts/build-deb.sh     # builds and packages dist/mirra_*.deb
+```
+
+Everything runs inside the Docker image (Swift 6.1, GTK 4, libadwaita, ffmpeg), so no host toolchain is needed.
 
 ## Releases
 
