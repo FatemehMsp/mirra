@@ -1,8 +1,8 @@
 # Mirra
 
-**Your phone, on your Mac.** Mirror, debug and manage Android phones in one native macOS app, with an early preview of iPhone / iPad support.
+**Your phone, on your desktop.** Mirror, debug and manage Android phones from one native app — on macOS and on Ubuntu.
 
-Mirra is a native macOS app (SwiftUI) for mirroring, controlling and inspecting Android phones over USB or Wi‑Fi, with an early preview of iPhone / iPad support. Android is built on `adb`; iOS uses Apple's own tooling. Nothing is installed on the phone. **The same engine also ships as a native GTK4 app for Ubuntu** — see [Mirra on Ubuntu](#mirra-on-ubuntu).
+Mirra is a native macOS app (SwiftUI) for mirroring, controlling and inspecting Android phones over USB or Wi‑Fi, with an early preview of iPhone / iPad support. Android is built on `adb`; iOS uses Apple's own tooling. Nothing is installed on the phone. **The same engine also ships as a native GTK4 app for Ubuntu (24.04+, amd64/arm64)** — see [Mirra on Ubuntu](#mirra-on-ubuntu) — installed by the same one-line command.
 
 <p align="center">
   <img src="docs/screenshots/files.png" alt="Mirror and file browser" width="100%">
