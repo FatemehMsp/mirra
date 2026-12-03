@@ -1,0 +1,4 @@
+module CGtkBridge {
+    header "include/gtkbridge.h"
+    export *
+}

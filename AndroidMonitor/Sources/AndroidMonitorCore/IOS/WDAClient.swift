@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// HTTP client for a running WebDriverAgent server on the device, reached through the local
 /// usbmuxd port-forwarder. Touch input uses the W3C actions endpoint with viewport coordinates.

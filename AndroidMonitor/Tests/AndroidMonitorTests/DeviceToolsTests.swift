@@ -48,6 +48,8 @@ final class BugReportServiceTests: XCTestCase {
     }
 }
 
+#if canImport(AVFoundation)
+// Linux uses the ffmpeg-backed implementation with the same type name (VideoToolsLinux.swift).
 final class VideoToolsTests: XCTestCase {
     func testVideoToolsErrorMessages() {
         XCTAssertEqual(VideoTools.VideoToolsError.badRange.localizedDescription, "The time range is empty")
@@ -55,3 +57,4 @@ final class VideoToolsTests: XCTestCase {
         XCTAssertEqual(VideoTools.VideoToolsError.exportFailed.localizedDescription, "Export failed")
     }
 }
+#endif
