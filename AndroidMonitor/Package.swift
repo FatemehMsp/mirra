@@ -31,7 +31,11 @@ let package = Package(
             path: "Tests/AndroidMonitorTests",
             exclude: {
                 #if os(Linux)
-                ["UpdateServiceTests.swift", "WDASetupTests.swift"]
+                // UpdateServiceTests/WDASetupTests cover Apple-only types, and
+                // DeviceSessionTests hangs: @MainActor async tests deadlock in
+                // swift-corelibs-xctest on Linux (the MainActor hop needs the main
+                // run loop, which the test runner itself is blocking).
+                ["UpdateServiceTests.swift", "WDASetupTests.swift", "DeviceSessionTests.swift"]
                 #else
                 []
                 #endif
