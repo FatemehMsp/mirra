@@ -75,7 +75,7 @@ final class ThrottlingProxy: @unchecked Sendable {
                             self.pipe(upstream, client, .downstream)
                         })
                     } else {
-                        self.forward(data, to: upstream, .upstream) {
+                        self.forward(Self.originForm(of: data), to: upstream, .upstream) {
                             self.pipe(client, upstream, .upstream)
                             self.pipe(upstream, client, .downstream)
                         }
@@ -103,7 +103,10 @@ final class ThrottlingProxy: @unchecked Sendable {
                 self.forward(data, to: destination, direction)
             }
             if isComplete || error != nil {
-                self.queue.asyncAfter(deadline: .now() + 0.5) { source.cancel(); destination.cancel() }
+                // Close only after everything already queued has been delivered: the zero-byte
+                // delay is the remaining backlog plus latency for this direction.
+                let drain = self.nextDelay(bytes: 0, direction) + 0.2
+                self.queue.asyncAfter(deadline: .now() + drain) { source.cancel(); destination.cancel() }
             } else {
                 self.pipe(source, destination, direction)
             }
@@ -111,6 +114,21 @@ final class ThrottlingProxy: @unchecked Sendable {
     }
 
     // MARK: - Request parsing
+
+    /// Rewrites `GET http://host/path HTTP/1.1` to `GET /path HTTP/1.1` (what origin servers
+    /// expect) and drops the proxy-only `Proxy-Connection` header.
+    static func originForm(of data: Data) -> Data {
+        guard let headerEnd = data.range(of: Data("\r\n\r\n".utf8)),
+              let head = String(data: data[..<headerEnd.lowerBound], encoding: .utf8) else { return data }
+        var lines = head.components(separatedBy: "\r\n")
+        let parts = lines[0].split(separator: " ", omittingEmptySubsequences: true).map(String.init)
+        guard parts.count == 3, let url = URL(string: parts[1]), url.host != nil else { return data }
+        var path = url.path.isEmpty ? "/" : url.path
+        if let query = url.query { path += "?" + query }
+        lines[0] = "\(parts[0]) \(path) \(parts[2])"
+        lines.removeAll { $0.lowercased().hasPrefix("proxy-connection:") }
+        return Data(lines.joined(separator: "\r\n").utf8) + data[headerEnd.lowerBound...]
+    }
 
     struct Target: Equatable { let host: String; let port: UInt16; let isTunnel: Bool }
 
