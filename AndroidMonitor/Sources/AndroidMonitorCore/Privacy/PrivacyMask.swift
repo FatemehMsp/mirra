@@ -9,7 +9,7 @@ public enum PrivacyMask {
     public static let publicPackagePrefixes = ["android", "com.android.", "com.google.", "com.samsung.android.", "com.sec.android.", "com.qualcomm.", "com.sec."]
     public static let publicFolders: Set<String> = [
         "Alarms", "Android", "Audiobooks", "DCIM", "Documents", "Download", "Movies", "Music",
-        "Notifications", "Pictures", "Podcasts", "Recordings", "Ringtones", "Screenshots", "data", "obb",
+        "Notifications", "sdcard", "storage", "emulated", "0", "Pictures", "Podcasts", "Recordings", "Ringtones", "Screenshots", "data", "obb",
     ]
 
     /// `report.pdf` → `file-3f9a.pdf`. Standard folders keep their names.

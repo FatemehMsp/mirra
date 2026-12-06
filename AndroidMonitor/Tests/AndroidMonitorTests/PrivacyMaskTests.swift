@@ -16,6 +16,7 @@ final class PrivacyMaskTests: XCTestCase {
 
     func testStandardFoldersStayReadable() {
         XCTAssertEqual(PrivacyMask.file("DCIM", isDirectory: true), "DCIM")
+        XCTAssertEqual(PrivacyMask.file("sdcard", isDirectory: true), "sdcard")
         XCTAssertTrue(PrivacyMask.file("Client Contracts", isDirectory: true).hasPrefix("folder-"))
     }
 

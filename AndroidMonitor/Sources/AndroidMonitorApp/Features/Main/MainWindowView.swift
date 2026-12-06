@@ -147,6 +147,8 @@ private struct UpdateStatusBar: View {
 private struct DeviceRow: View {
     let device: AndroidDevice
     let selected: Bool
+    @AppStorage("privacyMode") private var privacy = false
+    private var shownSerial: String { privacy ? PrivacyMask.serial(device.serial) : device.serial }
     private var isWireless: Bool { device.serial.contains(":") || device.serial.contains("_adb-tls") }
     private var ready: Bool { device.state == .device }
 
@@ -159,8 +161,8 @@ private struct DeviceRow: View {
                     Circle().fill(ready ? Color.green : Color.orange).frame(width: 8, height: 8).offset(x: 3, y: 2)
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(device.model ?? device.serial).font(.body.weight(.semibold)).lineLimit(1)
-                    Text(ready ? (isWireless ? "Wi-Fi · \(device.serial)" : "USB · \(device.serial)") : device.state.rawValue.capitalized)
+                    Text(device.model ?? shownSerial).font(.body.weight(.semibold)).lineLimit(1)
+                    Text(ready ? (isWireless ? "Wi-Fi · \(shownSerial)" : "USB · \(shownSerial)") : device.state.rawValue.capitalized)
                         .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer(minLength: 0)
