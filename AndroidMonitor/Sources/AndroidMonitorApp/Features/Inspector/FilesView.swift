@@ -158,6 +158,7 @@ final class FileBrowserModel: ObservableObject {
 struct FilesPanel: View {
     @StateObject private var model: FileBrowserModel
     @State private var pathText = "/sdcard"
+    @AppStorage("privacyMode") private var privacy = false
 
     init(serial: String) { _model = StateObject(wrappedValue: FileBrowserModel(serial: serial)) }
 
@@ -165,7 +166,15 @@ struct FilesPanel: View {
         VStack(spacing: 0) {
             HStack(spacing: 6) {
                 toolButton("chevron.up", "Parent folder") { model.goUp() }
-                TextField("Path", text: $pathText).textFieldStyle(.roundedBorder).onSubmit { model.load(pathText) }
+                if privacy {
+                    Text(pathText.split(separator: "/", omittingEmptySubsequences: true).map { PrivacyMask.file(String($0), isDirectory: true) }.reduce("") { $0 + "/" + $1 })
+                        .font(.body).lineLimit(1).truncationMode(.head)
+                        .padding(.horizontal, 8).padding(.vertical, 4)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(.quaternary, in: RoundedRectangle(cornerRadius: 6))
+                } else {
+                    TextField("Path", text: $pathText).textFieldStyle(.roundedBorder).onSubmit { model.load(pathText) }
+                }
                 toolButton("arrow.clockwise", "Reload") { model.load() }
                 toolButton("folder.badge.plus", "New folder") { model.newFolder() }
                 toolButton("square.and.arrow.up", "Upload files") { model.upload() }
@@ -186,7 +195,7 @@ struct FilesPanel: View {
             Divider()
             Table(model.items, selection: $model.selection) {
                 TableColumn("Name") { e in
-                    Label(e.name, systemImage: e.isDirectory ? "folder.fill" : icon(for: e.name))
+                    Label(privacy ? PrivacyMask.file(e.name, isDirectory: e.isDirectory) : e.name, systemImage: e.isDirectory ? "folder.fill" : icon(for: e.name))
                         .foregroundStyle(e.isDirectory ? Color.accentColor : Color.primary)
                         .lineLimit(1)
                 }

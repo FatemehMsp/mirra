@@ -3,6 +3,7 @@ import SwiftUI
 struct DeviceWorkspaceView: View {
     let device: AndroidDevice
     @AppStorage("mirrorEnabled") private var mirrorEnabled = true
+    @AppStorage("privacyMode") private var privacy = false
     @StateObject private var installer: DropInstaller
     @ObservedObject private var recorder: ScreenRecorder
     @StateObject private var crash: CrashWatcherModel
@@ -26,7 +27,7 @@ struct DeviceWorkspaceView: View {
                 HStack(spacing: 6) {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(device.model ?? device.serial).font(.headline)
-                        Text(device.serial).font(.caption2).foregroundStyle(.secondary)
+                        Text(privacy ? PrivacyMask.serial(device.serial) : device.serial).font(.caption2).foregroundStyle(.secondary)
                     }
                     Spacer()
                     DeviceKeyButton(icon: "chevron.backward", help: "Back", code: 4, tint: Theme.accent, serial: device.serial)

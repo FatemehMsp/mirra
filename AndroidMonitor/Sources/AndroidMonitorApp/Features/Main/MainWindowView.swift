@@ -4,6 +4,7 @@ struct MainWindowView: View {
     @State private var devices: [AndroidDevice] = []
     @State private var iosDevices: [IOSDevice] = []
     @State private var selection: String?
+    @AppStorage("privacyMode") private var privacyMode = false
     @EnvironmentObject private var updates: UpdateModel
 
     var body: some View {
@@ -31,6 +32,11 @@ struct MainWindowView: View {
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: 8) {
                     UpdateStatusBar(updates: updates)
+                    Toggle(isOn: $privacyMode) {
+                        Label("Privacy mode", systemImage: privacyMode ? "eye.slash.fill" : "eye.slash")
+                    }
+                    .toggleStyle(.button).frame(maxWidth: .infinity)
+                    .help("Hides file names, app names, packages and the device serial — for screenshots and screen sharing")
                     Button { PairingWindowController.shared.show() } label: {
                         Label("Pair over Wi-Fi", systemImage: "wifi").frame(maxWidth: .infinity)
                     }
