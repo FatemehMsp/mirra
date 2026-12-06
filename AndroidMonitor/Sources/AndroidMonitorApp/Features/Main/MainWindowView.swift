@@ -32,10 +32,12 @@ struct MainWindowView: View {
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: 8) {
                     UpdateStatusBar(updates: updates)
-                    Toggle(isOn: $privacyMode) {
-                        Label("Privacy mode", systemImage: privacyMode ? "eye.slash.fill" : "eye.slash")
+                    Button { privacyMode.toggle() } label: {
+                        Label(privacyMode ? "Privacy mode on" : "Privacy mode", systemImage: privacyMode ? "eye.slash.fill" : "eye")
+                            .frame(maxWidth: .infinity)
                     }
-                    .toggleStyle(.button).frame(maxWidth: .infinity)
+                    .buttonStyle(.borderedProminent).tint(privacyMode ? Theme.accent : Color.gray.opacity(0.45))
+                    .controlSize(.large)
                     .help("Hides file names, app names, packages and the device serial — for screenshots and screen sharing")
                     Button { PairingWindowController.shared.show() } label: {
                         Label("Pair over Wi-Fi", systemImage: "wifi").frame(maxWidth: .infinity)
