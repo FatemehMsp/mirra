@@ -246,7 +246,7 @@ final class MirrorSurfaceView: NSView {
         if !visible { onVisibilityChange?(false); return }
         if NSApp.isActive { onVisibilityChange?(true); return }
         idleTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(5))
+            try? await Task.sleep(for: .seconds(AppPreferences.idleSeconds))
             guard !Task.isCancelled else { return }
             self?.onVisibilityChange?(false)
         }

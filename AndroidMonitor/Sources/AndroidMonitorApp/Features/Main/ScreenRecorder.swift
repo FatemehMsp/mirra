@@ -249,7 +249,7 @@ final class ScreenRecorder: ObservableObject {
     // MARK: - Saving
 
     private func presentSavePanel(clips: [URL], merged: Bool, tempDir: URL, startedAt: Date) {
-        let panel = NSSavePanel()
+        let panel = AppPreferences.savePanel()
         panel.allowedContentTypes = [.mpeg4Movie]
         panel.canCreateDirectories = true
         panel.nameFieldStringValue = ScreenRecordingService.defaultFileName(model: deviceName, date: startedAt)

@@ -12,7 +12,11 @@ Mirra is a native macOS app (SwiftUI) for mirroring, controlling and inspecting 
 |---|---|
 | <img src="docs/screenshots/apps.png" alt="Apps grid"> | <img src="docs/screenshots/logcat.png" alt="Logcat"> |
 
-*Screenshots use sample data.*
+<p align="center">
+  <img src="docs/screenshots/network.png" alt="Network simulation: presets and custom latency, bandwidth and failure rate" width="100%">
+</p>
+
+*Screenshots are taken with Privacy mode on: file names, app names, packages and the device serial are masked.*
 
 ## Features
 
@@ -42,6 +46,10 @@ Mirra is a native macOS app (SwiftUI) for mirroring, controlling and inspecting 
 - Crash recording: a rolling three-minute buffer on the device that saves the moment before a crash automatically
 - Video tools: lossless trimming and GIF export
 - Deep-link launcher: saved links and launch history per device
+- Network simulation: Offline, GPRS, 2G, 3G, slow/good 4G, flaky Wi‑Fi or custom latency, bandwidth and failure rate, applied to the phone's HTTP(S) traffic through a local throttling proxy (no root; apps that bypass the system proxy, raw sockets and QUIC are not affected)
+- UI inspector: capture the on-screen element tree, filter it, copy resource ids and tap an element
+- Privacy mode: hides file names, app names, packages and the device serial for screenshots and screen sharing
+- Settings (⌘,): privacy mode, default save folder, how long the mirror waits before pausing in the background
 
 **Files**
 - Folder browser with size and date, quick links (Internal, Download, DCIM, …)

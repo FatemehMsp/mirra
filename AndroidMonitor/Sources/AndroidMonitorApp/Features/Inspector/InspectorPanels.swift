@@ -5,7 +5,11 @@ private let adbURL = AppADB.url
 
 struct InspectorPanels: View {
     let serial: String
-    @State private var tab = Tab.files
+    @AppStorage("inspectorTab") private var storedTab = Tab.files.rawValue
+    private var tab: Tab {
+        get { Tab(rawValue: storedTab) ?? .files }
+        nonmutating set { storedTab = newValue.rawValue }
+    }
     @StateObject private var links: DeepLinkStore
     @ObservedObject var unicode: UnicodeTypingModel
     @ObservedObject var crashRecorder: CrashRecorder
@@ -18,7 +22,7 @@ struct InspectorPanels: View {
     }
 
     enum Tab: String, CaseIterable {
-        case files = "Files", apps = "Apps", data = "Data", logcat = "Logcat", actions = "Actions", links = "Links", tools = "Tools", shell = "Shell", info = "Info"
+        case files = "Files", apps = "Apps", data = "Data", logcat = "Logcat", actions = "Actions", network = "Network", ui = "UI", links = "Links", tools = "Tools", shell = "Shell", info = "Info"
         var icon: String {
             switch self {
             case .files: return "folder.fill"
@@ -26,6 +30,8 @@ struct InspectorPanels: View {
             case .data: return "externaldrive.fill"
             case .logcat: return "text.alignleft"
             case .actions: return "bolt.fill"
+            case .network: return "antenna.radiowaves.left.and.right"
+            case .ui: return "rectangle.3.group"
             case .links: return "link"
             case .tools: return "wrench.and.screwdriver.fill"
             case .shell: return "terminal.fill"
@@ -39,6 +45,8 @@ struct InspectorPanels: View {
             case .data: return .purple
             case .logcat: return .orange
             case .actions: return .red
+            case .network: return .teal
+            case .ui: return .mint
             case .links: return .blue
             case .tools: return .indigo
             case .shell: return .pink
@@ -74,6 +82,8 @@ struct InspectorPanels: View {
                 page(.data) { DataPanel(serial: serial) }
                 page(.logcat) { LogcatPanel(serial: serial, active: tab == .logcat) }
                 page(.actions) { ActionsPanel(serial: serial, unicode: unicode, crashRecorder: crashRecorder) }
+                page(.network) { NetworkPanel(serial: serial) }
+                page(.ui) { UIInspectorPanel(serial: serial) }
                 page(.links) { DeepLinksPanel(store: links) }
                 page(.tools) { ToolsPanel(serial: serial) }
                 page(.shell) { ShellPanel(serial: serial) }

@@ -63,22 +63,23 @@ struct AppsPanel: View {
 }
 
 private struct AppTile: View {
+    @AppStorage("privacyMode") private var privacy = false
     let app: PhoneApp
     let selected: Bool
     var body: some View {
         Card(selected: selected) {
             HStack(spacing: 10) {
                 Group {
-                    if let icon = app.icon { Image(nsImage: icon).resizable().interpolation(.high) }
+                    if let icon = app.icon, !(privacy && !PrivacyMask.isPublic(app.id)) { Image(nsImage: icon).resizable().interpolation(.high) }
                     else { Image(systemName: "app.fill").resizable().foregroundStyle(.secondary) }
                 }
                 .frame(width: 40, height: 40)
                 .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(app.label).font(.callout.weight(.semibold)).lineLimit(1)
-                    Text(app.id).font(.system(size: 9)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                    Text(privacy ? PrivacyMask.appLabel(app.label, package: app.id) : app.label).font(.callout.weight(.semibold)).lineLimit(1)
+                    Text(privacy ? PrivacyMask.package(app.id) : app.id).font(.system(size: 9)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                     HStack(spacing: 4) {
-                        if !app.version.isEmpty { Text(app.version).font(.system(size: 9)).foregroundStyle(.secondary) }
+                        if !app.version.isEmpty, !privacy || PrivacyMask.isPublic(app.id) { Text(app.version).font(.system(size: 9)).foregroundStyle(.secondary) }
                         if app.isDebuggable { Text("DEBUG").font(.system(size: 8, weight: .bold)).padding(.horizontal, 4).background(Color.orange.opacity(0.85), in: Capsule()).foregroundStyle(.black) }
                     }
                 }
