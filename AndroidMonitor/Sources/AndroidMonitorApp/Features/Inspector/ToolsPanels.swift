@@ -48,7 +48,7 @@ private struct BugReportSection: View {
     private func create() {
         busy = true
         status = "Collecting from the device…"
-        let panel = NSSavePanel()
+        let panel = AppPreferences.savePanel()
         panel.allowedContentTypes = [.zip]
         panel.nameFieldStringValue = CaptureName.file(prefix: "bugreport-\(serial)", fileExtension: "zip", date: .now)
         guard panel.runModal() == .OK, let url = panel.url else {
@@ -133,7 +133,7 @@ private struct TrimSection: View {
 
     private func trim() {
         guard let source else { return }
-        let panel = NSSavePanel()
+        let panel = AppPreferences.savePanel()
         panel.allowedContentTypes = [.mpeg4Movie, .quickTimeMovie]
         panel.nameFieldStringValue = source.deletingPathExtension().lastPathComponent + "-trimmed." + source.pathExtension
         guard panel.runModal() == .OK, let output = panel.url else { return }
@@ -224,7 +224,7 @@ private struct GifSection: View {
 
     private func convert() {
         guard let source else { return }
-        let panel = NSSavePanel()
+        let panel = AppPreferences.savePanel()
         panel.allowedContentTypes = [.gif]
         panel.nameFieldStringValue = source.deletingPathExtension().lastPathComponent + ".gif"
         guard panel.runModal() == .OK, let output = panel.url else { return }

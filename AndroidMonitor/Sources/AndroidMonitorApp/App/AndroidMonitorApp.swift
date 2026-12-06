@@ -30,5 +30,7 @@ struct AndroidMonitorApp: App {
                     .keyboardShortcut("u", modifiers: [.command])
             }
         }
+
+        Settings { SettingsView() }
     }
 }
