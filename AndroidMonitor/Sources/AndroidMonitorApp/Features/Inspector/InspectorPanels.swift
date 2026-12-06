@@ -5,7 +5,11 @@ private let adbURL = AppADB.url
 
 struct InspectorPanels: View {
     let serial: String
-    @State private var tab = Tab.files
+    @AppStorage("inspectorTab") private var storedTab = Tab.files.rawValue
+    private var tab: Tab {
+        get { Tab(rawValue: storedTab) ?? .files }
+        nonmutating set { storedTab = newValue.rawValue }
+    }
     @StateObject private var links: DeepLinkStore
     @ObservedObject var unicode: UnicodeTypingModel
     @ObservedObject var crashRecorder: CrashRecorder

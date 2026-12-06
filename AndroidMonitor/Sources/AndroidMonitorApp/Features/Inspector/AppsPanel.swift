@@ -79,7 +79,7 @@ private struct AppTile: View {
                     Text(privacy ? PrivacyMask.appLabel(app.label, package: app.id) : app.label).font(.callout.weight(.semibold)).lineLimit(1)
                     Text(privacy ? PrivacyMask.package(app.id) : app.id).font(.system(size: 9)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                     HStack(spacing: 4) {
-                        if !app.version.isEmpty { Text(app.version).font(.system(size: 9)).foregroundStyle(.secondary) }
+                        if !app.version.isEmpty, !privacy || PrivacyMask.isPublic(app.id) { Text(app.version).font(.system(size: 9)).foregroundStyle(.secondary) }
                         if app.isDebuggable { Text("DEBUG").font(.system(size: 8, weight: .bold)).padding(.horizontal, 4).background(Color.orange.opacity(0.85), in: Capsule()).foregroundStyle(.black) }
                     }
                 }

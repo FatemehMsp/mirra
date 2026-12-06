@@ -12,7 +12,11 @@ Mirra is a native macOS app (SwiftUI) for mirroring, controlling and inspecting 
 |---|---|
 | <img src="docs/screenshots/apps.png" alt="Apps grid"> | <img src="docs/screenshots/logcat.png" alt="Logcat"> |
 
-*Screenshots use sample data.*
+<p align="center">
+  <img src="docs/screenshots/network.png" alt="Network simulation: presets and custom latency, bandwidth and failure rate" width="100%">
+</p>
+
+*Screenshots are taken with Privacy mode on: file names, app names, packages and the device serial are masked.*
 
 ## Features
 
