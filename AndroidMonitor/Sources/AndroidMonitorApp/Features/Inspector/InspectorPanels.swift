@@ -22,7 +22,7 @@ struct InspectorPanels: View {
     }
 
     enum Tab: String, CaseIterable {
-        case files = "Files", apps = "Apps", data = "Data", logcat = "Logcat", actions = "Actions", network = "Network", ui = "UI", links = "Links", tools = "Tools", shell = "Shell", info = "Info"
+        case files = "Files", apps = "Apps", data = "Data", logcat = "Logcat", actions = "Actions", network = "Network", state = "State", ui = "UI", links = "Links", tools = "Tools", shell = "Shell", info = "Info"
         var icon: String {
             switch self {
             case .files: return "folder.fill"
@@ -31,6 +31,7 @@ struct InspectorPanels: View {
             case .logcat: return "text.alignleft"
             case .actions: return "bolt.fill"
             case .network: return "antenna.radiowaves.left.and.right"
+            case .state: return "switch.2"
             case .ui: return "rectangle.3.group"
             case .links: return "link"
             case .tools: return "wrench.and.screwdriver.fill"
@@ -46,6 +47,7 @@ struct InspectorPanels: View {
             case .logcat: return .orange
             case .actions: return .red
             case .network: return .teal
+            case .state: return .cyan
             case .ui: return .mint
             case .links: return .blue
             case .tools: return .indigo
@@ -83,6 +85,7 @@ struct InspectorPanels: View {
                 page(.logcat) { LogcatPanel(serial: serial, active: tab == .logcat) }
                 page(.actions) { ActionsPanel(serial: serial, unicode: unicode, crashRecorder: crashRecorder) }
                 page(.network) { NetworkPanel(serial: serial) }
+                page(.state) { StatePanel(serial: serial) }
                 page(.ui) { UIInspectorPanel(serial: serial) }
                 page(.links) { DeepLinksPanel(store: links) }
                 page(.tools) { ToolsPanel(serial: serial) }
