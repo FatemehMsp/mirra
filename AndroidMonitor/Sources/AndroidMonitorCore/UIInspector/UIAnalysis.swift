@@ -68,6 +68,11 @@ public enum AccessibilityAudit {
 }
 
 public enum DensityParser {
+    /// The override density only (nil when the physical density is in use).
+    public static func parseOverride(_ output: String) -> Int? {
+        output.split(separator: "\n").first { $0.contains("Override") }.flatMap { $0.split(whereSeparator: { !$0.isNumber }).first }.flatMap { Int($0) }
+    }
+
     /// From `wm density`: prefers the override over the physical value.
     public static func parse(_ output: String) -> Int? {
         var physical: Int?, override: Int?

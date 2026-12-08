@@ -1,0 +1,63 @@
+import XCTest
+@testable import AndroidMonitorCore
+
+/// Runs against a real phone, only when `MIRRA_REAL_SERIAL` (and optionally `MIRRA_ADB`) are set:
+///   MIRRA_REAL_SERIAL=XXXX swift test --filter RealDeviceTests
+/// Every test restores what it changes.
+final class RealDeviceTests: XCTestCase {
+    private func device() throws -> (ADBClient, String) {
+        guard let serial = ProcessInfo.processInfo.environment["MIRRA_REAL_SERIAL"] else { throw XCTSkip("set MIRRA_REAL_SERIAL to run against a device") }
+        let adb = ProcessInfo.processInfo.environment["MIRRA_ADB"] ?? "/Applications/Mirra.app/Contents/Resources/adb"
+        return (ADBClient(adbURL: URL(fileURLWithPath: adb)), serial)
+    }
+
+    func testScenarioAppliesAndRevertsExactly() async throws {
+        let (adb, serial) = try device()
+        let service = ScenarioService(adb: adb, serial: serial)
+        let before = await service.snapshot()
+        try await service.apply(DeviceScenario(name: "t", fontScale: 1.3, darkMode: true, animationScale: 0.5))
+        let during = await service.snapshot()
+        XCTAssertEqual(during.fontScale, 1.3)
+        XCTAssertTrue(during.darkMode)
+        XCTAssertEqual(during.animationScale, 0.5)
+        await service.restore(before)
+        let after = await service.snapshot()
+        XCTAssertEqual(after, before)
+    }
+
+    func testMatrixCapturesPNGsAndRestores() async throws {
+        let (adb, serial) = try device()
+        let service = ScenarioService(adb: adb, serial: serial)
+        let before = await service.snapshot()
+        let cells = ScreenshotMatrix.cells(dark: [false, true], fontScales: [1.0])
+        let shots = try await ScreenshotMatrixService(adb: adb, serial: serial).run(cells, settle: .milliseconds(1_200))
+        XCTAssertEqual(shots.count, 2)
+        for shot in shots { XCTAssertEqual(Array(shot.png.prefix(4)), [0x89, 0x50, 0x4E, 0x47], "not a PNG") }
+        XCTAssertNotEqual(shots[0].png, shots[1].png, "light and dark should look different")
+        let after = await service.snapshot()
+        XCTAssertEqual(after, before)
+    }
+
+    func testDeviceStateTogglesRoundTrip() async throws {
+        let (adb, serial) = try device()
+        let state = DeviceStateService(adb: adb, serial: serial)
+        let was = await state.isOn(.showTouches)
+        try await state.set(.showTouches, enabled: !was)
+        let flipped = await state.isOn(.showTouches)
+        XCTAssertEqual(flipped, !was)
+        try await state.set(.showTouches, enabled: was)
+        let back = await state.isOn(.showTouches)
+        XCTAssertEqual(back, was)
+        await state.exitDoze()
+    }
+
+    func testUIDumpParsesAndAuditRuns() async throws {
+        let (adb, serial) = try device()
+        let ui = UIInspectorService(adb: adb, serial: serial)
+        let roots = try await ui.dump()
+        XCTAssertFalse(roots.isEmpty, "phone locked or screen secure?")
+        let density = await ui.density()
+        XCTAssertGreaterThan(density, 100)
+        _ = AccessibilityAudit.run(roots, density: density)
+    }
+}
