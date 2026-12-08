@@ -61,3 +61,16 @@ final class RealDeviceTests: XCTestCase {
         _ = AccessibilityAudit.run(roots, density: density)
     }
 }
+
+extension RealDeviceTests {
+    func testPerformanceSampleAndColdStartOnSettingsApp() async throws {
+        let (adb, serial) = try device()
+        let perf = PerformanceService(adb: adb, serial: serial)
+        let sample = try await perf.sample(package: "com.android.settings", id: 1)
+        XCTAssertNotNil(sample.pssMB, "memory should parse")
+        XCTAssertNotNil(sample.batteryTempC, "battery temperature should parse")
+        let launch = try await perf.coldStart(package: "com.android.settings")
+        XCTAssertGreaterThan(launch.totalMs, 0)
+        print("PERF cold start: \(launch.totalMs) ms (\(launch.kind.rawValue)); pss=\(String(format: "%.0f", sample.pssMB ?? 0)) MB cpu=\(sample.cpuPercent.map { String(format: "%.0f", $0) } ?? "-")% temp=\(sample.batteryTempC ?? 0)")
+    }
+}
