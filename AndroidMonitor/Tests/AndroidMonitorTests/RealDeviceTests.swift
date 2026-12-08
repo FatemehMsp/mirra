@@ -93,3 +93,18 @@ extension RealDeviceTests {
         XCTAssertLessThan(abs(hit.offset), 5, "phone and Mac clocks disagree")
     }
 }
+
+extension RealDeviceTests {
+    func testFanOutCommandIsAcceptedByARealDevice() async throws {
+        let (adb, serial) = try device()
+        let sizeOut = try await adb.run(serial: serial, arguments: ["shell", "wm", "size"], timeout: .seconds(10))
+        let (w, h) = try XCTUnwrap(InputFanOut.parseSize(String(decoding: sizeOut.stdout, as: UTF8.self)))
+        XCTAssertGreaterThan(w * h, 0)
+        // KEYCODE_WAKEUP is harmless; this proves the argument shape is valid for `input`.
+        let args = InputFanOut.command(for: .keys([224]), on: FanOutTarget(serial: serial, width: w, height: h))
+        let result = try await adb.run(serial: serial, arguments: args, timeout: .seconds(10))
+        XCTAssertEqual(result.exitCode, 0)
+        // And a tap/swipe command at least has the right number of arguments for the real screen.
+        XCTAssertEqual(InputFanOut.command(for: .tap(x: 0.5, y: 0.5), on: FanOutTarget(serial: serial, width: w, height: h)).count, 5)
+    }
+}
