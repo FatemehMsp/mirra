@@ -1,13 +1,46 @@
 import AppKit
 import SwiftUI
 
+/// The element currently selected in the UI inspector, drawn over the live mirror.
+@MainActor
+final class MirrorHighlight: ObservableObject {
+    static let shared = MirrorHighlight()
+    @Published var serial: String?
+    @Published var bounds: UIBounds?
+    @Published var screen: CGSize?
+}
+
+struct MirrorHighlightOverlay: View {
+    let serial: String
+    @ObservedObject private var highlight = MirrorHighlight.shared
+
+    var body: some View {
+        GeometryReader { geo in
+            if highlight.serial == serial, let b = highlight.bounds, let screen = highlight.screen, screen.width > 0, screen.height > 0 {
+                // The mirror is drawn aspect-fit, so map device pixels through the same fit.
+                let scale = min(geo.size.width / screen.width, geo.size.height / screen.height)
+                let ox = (geo.size.width - screen.width * scale) / 2, oy = (geo.size.height - screen.height * scale) / 2
+                Rectangle()
+                    .strokeBorder(Color.red, lineWidth: 2)
+                    .background(Color.red.opacity(0.18))
+                    .frame(width: CGFloat(b.width) * scale, height: CGFloat(b.height) * scale)
+                    .offset(x: ox + CGFloat(b.left) * scale, y: oy + CGFloat(b.top) * scale)
+            }
+        }
+        .allowsHitTesting(false)
+    }
+}
+
 @MainActor
 final class UIInspectorModel: ObservableObject {
     @Published private(set) var roots: [UINode] = []
     @Published private(set) var status = "Press Capture to read the current screen."
     @Published private(set) var busy = false
-    @Published var selection: Int?
+    @Published var selection: Int? { didSet { updateHighlight() } }
     @Published var query = ""
+    @Published private(set) var issues: [AccessibilityIssue] = []
+    @Published private(set) var auditDone = false
+    private var density = 420
 
     private let serial: String
     init(serial: String) { self.serial = serial }
@@ -32,11 +65,27 @@ final class UIInspectorModel: ObservableObject {
         Task {
             do {
                 roots = try await service.dump()
+                density = await service.density()
+                issues = []; auditDone = false
                 selection = nil
                 status = roots.isEmpty ? "Nothing readable (the screen may be secure or locked)." : "Captured."
             } catch { status = "Error: \(error.localizedDescription)" }
             busy = false
         }
+    }
+
+    private func updateHighlight() {
+        let highlight = MirrorHighlight.shared
+        highlight.serial = serial
+        highlight.bounds = selected?.bounds
+        if let root = roots.first?.bounds { highlight.screen = CGSize(width: root.width, height: root.height) }
+    }
+
+    func clearHighlight() { if MirrorHighlight.shared.serial == serial { MirrorHighlight.shared.bounds = nil } }
+
+    func audit() {
+        issues = AccessibilityAudit.run(roots, density: density)
+        auditDone = true
     }
 
     func tap(_ node: UINode) {
@@ -58,6 +107,9 @@ struct UIInspectorPanel: View {
             HStack(spacing: 8) {
                 Button { model.capture() } label: { Label("Capture", systemImage: "viewfinder") }
                     .buttonStyle(.borderedProminent).tint(Theme.accent).disabled(model.busy)
+                Button { model.audit() } label: { Label("Audit", systemImage: "checkmark.shield") }
+                    .disabled(model.roots.isEmpty)
+                    .help("Check clickable elements for missing labels and touch targets under 48 dp")
                 TextField("Filter by id, text or class", text: $model.query).textFieldStyle(.roundedBorder)
                 if model.busy { ProgressView().controlSize(.small) }
             }
@@ -73,8 +125,30 @@ struct UIInspectorPanel: View {
                 .opacity(node.enabled ? 1 : 0.5)
                 .tag(node.id)
             }
+            if model.auditDone { auditList }
             if let node = model.selected { detail(node) }
         }
+    }
+
+    private var auditList: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Divider()
+            Text(model.issues.isEmpty ? "Audit: no problems found" : "Audit: \(model.issues.count) problem\(model.issues.count == 1 ? "" : "s")")
+                .font(.caption.weight(.semibold)).foregroundStyle(model.issues.isEmpty ? .green : .orange)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 3) {
+                    ForEach(model.issues) { issue in
+                        Button { model.selection = issue.node } label: {
+                            HStack(alignment: .top, spacing: 6) {
+                                Image(systemName: issue.kind == .missingLabel ? "tag.slash" : "arrow.up.left.and.arrow.down.right").foregroundStyle(.orange).frame(width: 14)
+                                Text(issue.message).font(.caption).multilineTextAlignment(.leading)
+                            }
+                        }.buttonStyle(.plain)
+                    }
+                }
+            }.frame(maxHeight: 110)
+        }
+        .padding(.horizontal, 10).padding(.bottom, 6)
     }
 
     private func detail(_ node: UINode) -> some View {
@@ -87,6 +161,12 @@ struct UIInspectorPanel: View {
             HStack {
                 Button("Copy id") { copy(node.shortId.isEmpty ? node.resourceId : node.shortId) }.disabled(node.resourceId.isEmpty)
                 Button("Copy full id") { copy(node.resourceId) }.disabled(node.resourceId.isEmpty)
+                Menu("Copy selector") {
+                    ForEach(SelectorFormat.allCases) { format in
+                        Button(format.rawValue) { if let text = format.selector(for: node) { copy(text) } }
+                            .disabled(format.selector(for: node) == nil)
+                    }
+                }
                 Button("Tap element") { model.tap(node) }.disabled(node.bounds == nil)
             }.controlSize(.small)
         }

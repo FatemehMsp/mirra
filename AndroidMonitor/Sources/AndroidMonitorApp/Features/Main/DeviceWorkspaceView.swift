@@ -50,6 +50,7 @@ struct DeviceWorkspaceView: View {
                         H264MirrorView(serial: device.serial, unicode: unicode)
                             .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                             .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.white.opacity(0.18), lineWidth: 2))
+                            .overlay { MirrorHighlightOverlay(serial: device.serial).clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous)) }
                             .shadow(color: Theme.accent.opacity(0.25), radius: 24)
                             .padding(18)
                     } else {
