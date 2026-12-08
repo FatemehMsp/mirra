@@ -47,7 +47,15 @@ Mirra is a native macOS app (SwiftUI) for mirroring, controlling and inspecting 
 - Video tools: lossless trimming and GIF export
 - Deep-link launcher: saved links and launch history per device
 - Network simulation: Offline, GPRS, 2G, 3G, slow/good 4G, flaky Wi‑Fi or custom latency, bandwidth and failure rate, applied to the phone's HTTP(S) traffic through a local throttling proxy (no root; apps that bypass the system proxy, raw sockets and QUIC are not affected)
-- UI inspector: capture the on-screen element tree, filter it, copy resource ids and tap an element
+  - Timed scenarios (elevator, metro commute, weak Wi‑Fi) that switch conditions on a timer
+  - Live request list (method, host, size, time, outcome); HTTPS shows host and size only, not content
+  - Host faults: refuse one host, or answer plain-HTTP requests from it with a fixed 500 / 503
+- State tab: Don't keep activities, deep Doze, fake low battery, kill an app's process in the background, show touches / pointer location / layout bounds / GPU overdraw, force RTL, time zone and 24 h clock, fill the storage; one button resets everything
+- Scenarios tab: one-click bundles (huge text, dark + large text, dense screen, RTL, reduced motion) that revert to the exact settings you had; screenshot matrix that captures the open screen in light/dark × three font sizes and builds a contact sheet
+- UI inspector: capture the on-screen element tree, filter it, copy resource ids, copy a UiAutomator / Espresso / Compose selector, tap an element, highlight it on the mirror, and run an accessibility audit (missing labels, touch targets under 48 dp)
+- Perf tab: live memory, CPU, janky-frame percentage and battery temperature for one app, plus a cold-start timer
+- Timeline tab: records warnings, errors, crashes, network requests and your own marks during a session and exports one HTML report; with a recording attached, clicking a row seeks the video
+- Mirror input to other phones: one toolbar switch replays your taps, swipes, scrolling and Back / Home / Recents on every other connected phone, scaled to its screen (typing is not mirrored)
 - Privacy mode: hides file names, app names, packages and the device serial for screenshots and screen sharing
 - Settings (⌘,): privacy mode, default save folder, how long the mirror waits before pausing in the background
 
@@ -196,9 +204,9 @@ Mirroring uses `adb exec-out screenrecord`, so latency depends on the phone's en
 ## Limitations
 
 - iOS is a preview: one-way screen with opt-in touch control via WebDriverAgent, no file access or logs; app management needs Developer Mode (see the table above)
-- Typing in the mirror sends ASCII keystrokes; use ⌘V to enter other scripts
+- Without Unicode typing enabled, typing in the mirror sends ASCII keystrokes; enable Unicode typing (Actions) or use ⌘V for other scripts
 - The clipboard bridge handles text only (no images or files)
-- One active device at a time; Apple Silicon only for now
+- One device is shown at a time (input can be mirrored to the others); Apple Silicon only for now
 
 ## License
 
