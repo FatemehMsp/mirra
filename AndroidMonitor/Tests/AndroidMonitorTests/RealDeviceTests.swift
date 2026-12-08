@@ -74,3 +74,22 @@ extension RealDeviceTests {
         print("PERF cold start: \(launch.totalMs) ms (\(launch.kind.rawValue)); pss=\(String(format: "%.0f", sample.pssMB ?? 0)) MB cpu=\(sample.cpuPercent.map { String(format: "%.0f", $0) } ?? "-")% temp=\(sample.batteryTempC ?? 0)")
     }
 }
+
+extension RealDeviceTests {
+    func testTimelineCapturesInjectedWarningWithPhoneClock() async throws {
+        let (adb, serial) = try device()
+        let started = Date()
+        _ = try await adb.run(serial: serial, arguments: ["shell", "log", "-p", "w", "-t", "MirraTest", "timeline probe"], timeout: .seconds(10))
+        try await Task.sleep(for: .milliseconds(500))
+        // Dump the recent buffer in the same `-v epoch` format the live stream uses.
+        let dump = try await adb.run(serial: serial, arguments: ["logcat", "-d", "-v", "epoch", "-s", "MirraTest:W"], timeout: .seconds(15))
+        var timeline = SessionTimeline(startedAt: started)
+        for line in String(decoding: dump.stdout, as: UTF8.self).components(separatedBy: "\n") {
+            if let entry = LogcatParser.entry(line.trimmingCharacters(in: .whitespacesAndNewlines)) { timeline.log(entry) }
+        }
+        let hit = try XCTUnwrap(timeline.entries.last, "warning never reached the timeline — phone clock vs Mac clock?")
+        XCTAssertEqual(hit.kind, .logWarning)
+        XCTAssertTrue(hit.title.contains("timeline probe"))
+        XCTAssertLessThan(abs(hit.offset), 5, "phone and Mac clocks disagree")
+    }
+}

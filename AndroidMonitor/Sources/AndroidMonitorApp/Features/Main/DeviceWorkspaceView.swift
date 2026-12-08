@@ -78,8 +78,10 @@ struct DeviceWorkspaceView: View {
         .overlay { DropOverlay(installer: installer) }
         .onAppear {
             crash.start()
+            let serial = device.serial
             crash.onEvent = { [weak crashRecorder] event in
                 crashRecorder?.trigger(reason: event.summary)
+                TimelineHub.shared.crash(event, serial: serial)
             }
         }
         .onDisappear {

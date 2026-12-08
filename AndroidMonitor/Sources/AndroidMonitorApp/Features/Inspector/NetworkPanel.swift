@@ -29,6 +29,7 @@ final class NetworkConditionModel: ObservableObject {
     func clearEvents() { events = [] }
 
     private func record(_ event: NetworkEvent) {
+        TimelineHub.shared.network(event, serial: serial)
         events.append(event)
         if events.count > 300 { events.removeFirst(events.count - 300) }
     }
