@@ -16,7 +16,10 @@ struct H264MirrorView: NSViewRepresentable {
             coordinator?.gesture(from: from, to: to, duration: duration, viewSize: size)
         }
         view.onVisibilityChange = { [weak coordinator] in coordinator?.setPaused(!$0) }
-        view.onKeyEvents = { [weak coordinator] in coordinator?.input.keyEvents($0) }
+        view.onKeyEvents = { [weak coordinator] codes in
+            coordinator?.input.keyEvents(codes)
+            MirrorFanOut.shared.send(.keys(codes), from: serial)
+        }
         view.onText = { [weak coordinator] in coordinator?.input.type($0) }
         view.onShortcut = { [weak coordinator] in coordinator?.shortcut($0) ?? false }
         view.onScroll = { [weak coordinator] point, delta, size in coordinator?.scroll(at: point, delta: delta, viewSize: size) }
@@ -170,10 +173,14 @@ struct H264MirrorView: NSViewRepresentable {
             let (x2, y2) = devicePoint(to, viewSize: viewSize)
             // Mark the gesture in the active recording (mouse taps never show up on their own).
             ScreenRecorderStore.shared.recordMirrorTouch(serial: serial, from: (x1, y1), to: (x2, y2))
+            let nx1 = Double(x1) / deviceSize.width, ny1 = Double(y1) / deviceSize.height
+            let nx2 = Double(x2) / deviceSize.width, ny2 = Double(y2) / deviceSize.height
             if hypot(Double(x2 - x1), Double(y2 - y1)) > 24 {
                 input.swipe(x1, y1, x2, y2, durationMs: max(80, min(Int(duration * 1000), 800)))
+                MirrorFanOut.shared.send(.swipe(x1: nx1, y1: ny1, x2: nx2, y2: ny2, durationMs: max(80, min(Int(duration * 1000), 800))), from: serial)
             } else {
                 input.tap(x1, y1)
+                MirrorFanOut.shared.send(.tap(x: nx1, y: ny1), from: serial)
             }
         }
 
@@ -221,6 +228,8 @@ struct H264MirrorView: NSViewRepresentable {
                 self.scrollAccumulator = 0
                 ScreenRecorderStore.shared.recordMirrorTouch(serial: self.serial, from: (x, y), to: (x, targetY))
                 self.input.swipe(x, y, x, targetY, durationMs: 180)
+                MirrorFanOut.shared.send(.swipe(x1: Double(x) / self.deviceSize.width, y1: Double(y) / self.deviceSize.height,
+                                                x2: Double(x) / self.deviceSize.width, y2: Double(targetY) / self.deviceSize.height, durationMs: 180), from: self.serial)
             }
         }
     }

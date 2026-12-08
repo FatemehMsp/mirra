@@ -36,6 +36,7 @@ struct DeviceWorkspaceView: View {
                     DeviceKeyButton(icon: "power", help: "Power", code: 26, tint: .orange, serial: device.serial)
                     Divider().frame(height: 18).padding(.horizontal, 2)
                     IconButton(icon: mirrorEnabled ? "eye.fill" : "eye.slash.fill", help: mirrorEnabled ? "Mirror on (click to turn off and save memory)" : "Mirror off (click to turn on)", tint: mirrorEnabled ? Theme.accent : .gray) { mirrorEnabled.toggle() }
+                    FanOutButton(serial: device.serial)
                     IconButton(icon: "camera.fill", help: "Screenshot", tint: Theme.accent2) { DeviceActions.screenshot(serial: device.serial) }
                     RecordingQualityMenu(recorder: recorder)
                     RecordingControls(recorder: recorder)
@@ -50,6 +51,7 @@ struct DeviceWorkspaceView: View {
                         H264MirrorView(serial: device.serial, unicode: unicode)
                             .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                             .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.white.opacity(0.18), lineWidth: 2))
+                            .overlay { MirrorHighlightOverlay(serial: device.serial).clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous)) }
                             .shadow(color: Theme.accent.opacity(0.25), radius: 24)
                             .padding(18)
                     } else {
@@ -77,8 +79,10 @@ struct DeviceWorkspaceView: View {
         .overlay { DropOverlay(installer: installer) }
         .onAppear {
             crash.start()
+            let serial = device.serial
             crash.onEvent = { [weak crashRecorder] event in
                 crashRecorder?.trigger(reason: event.summary)
+                TimelineHub.shared.crash(event, serial: serial)
             }
         }
         .onDisappear {
@@ -231,7 +235,21 @@ private struct DeviceKeyButton: View {
             Task {
                 let adb = ADBClient(adbURL: AppADB.url)
                 _ = try? await adb.run(serial: serial, arguments: ["shell", "input", "keyevent", "\(code)"], timeout: .seconds(5))
+                await MirrorFanOut.shared.send(.keys([code]), from: serial)
             }
         }
+    }
+}
+
+
+/// Turns on mirroring of this phone's taps, swipes and keys to all other connected phones.
+private struct FanOutButton: View {
+    let serial: String
+    @ObservedObject private var fanOut = MirrorFanOut.shared
+
+    var body: some View {
+        IconButton(icon: fanOut.enabled ? "rectangle.on.rectangle.circle.fill" : "rectangle.on.rectangle.circle",
+                   help: fanOut.enabled ? "Stop mirroring input to other phones — \(fanOut.status)" : "Mirror this phone's taps, swipes and keys to all other connected phones (for compatibility testing)",
+                   tint: fanOut.enabled ? .orange : Theme.accent2) { fanOut.toggle(source: serial) }
     }
 }

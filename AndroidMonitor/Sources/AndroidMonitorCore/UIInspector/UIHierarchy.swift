@@ -92,6 +92,12 @@ public struct UIInspectorService: Sendable {
     private let serial: String
     public init(adb: any ADBServing, serial: String) { self.adb = adb; self.serial = serial }
 
+    /// Screen density in dpi (override first), or 420 when it cannot be read.
+    public func density() async -> Int {
+        guard let result = try? await adb.run(serial: serial, arguments: ["shell", "wm", "density"], timeout: .seconds(10)) else { return 420 }
+        return DensityParser.parse(String(decoding: result.stdout, as: UTF8.self)) ?? 420
+    }
+
     public func dump() async throws -> [UINode] {
         let result = try await adb.run(serial: serial, arguments: ["exec-out", "uiautomator", "dump", "/dev/tty"], timeout: .seconds(20))
         return UIHierarchyParser.parse(String(decoding: result.stdout, as: UTF8.self))
